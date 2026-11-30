@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unser Weihnachtskalender</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="snow" aria-hidden="true"></div>
+
+  <!-- Hell-/Dunkelmodus: bewusst außerhalb der Hintergrund-Stacking-Contexts,
+       damit der Slider auch im Hochformat sicher anklickbar bleibt. -->
+  <div class="theme-switcher" role="group" aria-label="Darstellung wechseln">
+    <span class="theme-icon theme-sun" aria-hidden="true">☀</span>
+    <label class="theme-toggle" title="Hell-/Dunkelmodus">
+      <input type="checkbox" id="themeToggle" aria-label="Hellmodus aktivieren">
+      <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+    </label>
+    <span class="theme-icon theme-moon" aria-hidden="true">☾</span>
+  </div>
+
+  <!-- Winterliche Hintergrund-Animationen -->
+  <div class="sky-decor">
+    <div class="shooting-star">✦</div>
+  </div>
+
+  <main class="page">
+    <header class="hero">
+<p class="eyebrow">✨ Frohe Adventszeit ✨</p>
+      <h1>Unser Weihnachtskalender</h1>
+      <p class="subtitle">24 kleine Überraschungen bis Weihnachten</p>
+    </header>
+
+    <section class="tree-area" aria-label="Weihnachtskalender">
+      <div class="tree-silhouette" aria-hidden="true"></div>
+
+      <div class="tree-star" aria-hidden="true">★</div>
+
+      <!-- Die Reihen sind absichtlich einzeln definiert.
+           Dadurch entspricht die Form exakt dem Referenzbild. -->
+      <div class="tree">
+        <div class="tree-row row-1">
+          <button class="ball sage" data-day="1">1</button>
+        </div>
+
+        <div class="tree-row row-2">
+          <button class="ball red" data-day="13">13</button>
+          <button class="ball dark" data-day="3">3</button>
+        </div>
+
+        <div class="tree-row row-3">
+          <button class="ball rose" data-day="2">2</button>
+          <button class="ball sage" data-day="17">17</button>
+          <button class="ball red" data-day="9">9</button>
+        </div>
+
+        <div class="tree-row row-4">
+          <button class="ball red" data-day="19">19</button>
+          <button class="ball sage" data-day="14">14</button>
+          <button class="ball rose" data-day="4">4</button>
+          <button class="ball dark" data-day="16">16</button>
+        </div>
+
+        <div class="tree-row row-5">
+          <button class="ball sage" data-day="5">5</button>
+          <button class="ball dark" data-day="10">10</button>
+          <button class="ball rose" data-day="20">20</button>
+          <button class="ball red" data-day="24">24</button>
+          <button class="ball sage" data-day="22">22</button>
+        </div>
+
+        <div class="tree-row row-6">
+          <button class="ball rose" data-day="7">7</button>
+          <button class="ball red" data-day="15">15</button>
+          <button class="ball sage" data-day="6">6</button>
+          <button class="ball dark" data-day="18">18</button>
+          <button class="ball rose" data-day="8">8</button>
+          <button class="ball red" data-day="12">12</button>
+        </div>
+
+        <div class="tree-row row-7">
+          <button class="ball rose" data-day="11">11</button>
+          <button class="ball red" data-day="23">23</button>
+          <button class="ball sage" data-day="21">21</button>
+        </div>
+      </div>
+
+      <div class="tree-trunk" aria-hidden="true"></div>
+
+      <!-- Kleine Geschenke neben dem Stamm: klickbare Easter Eggs -->
+      <div class="gifts" aria-label="Kleine Geschenke neben dem Weihnachtsbaum">
+        <button class="gift gift-red" data-easter="0" aria-label="Rotes Geschenk öffnen">
+          <span class="gift-ribbon">✦</span>
+        </button>
+        <button class="gift gift-gold" data-easter="1" aria-label="Goldenes Geschenk öffnen">
+          <span class="gift-ribbon">★</span>
+        </button>
+        <button class="gift gift-green" data-easter="2" aria-label="Grünes Geschenk öffnen">
+          <span class="gift-ribbon">❄</span>
+        </button>
+      </div>
+    </section>
+
+    <p class="hint" id="calendarHint">🎁 Klicke auf eine Kugel oder ein Geschenk für eine Überraschung.</p>
+  </main>
+
+  <div class="easter-toast" id="easterToast" role="dialog" aria-label="Easter Egg">
+    <img class="easter-image" id="easterImage" src="assets/geschenk_easter_1.png" alt="Easter-Egg-Bild">
+    <button class="easter-close" id="easterClose" aria-label="Schließen">×</button>
+  </div>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="zoom-card">
+      <button class="close" id="closeButton" aria-label="Schließen">×</button>
+      <div class="zoom-ball" id="zoomBall">1</div>
+      <p class="door-label">Türchen</p>
+      <h2 id="dayTitle">Türchen 1</h2>
+      <div class="content-area" id="contentArea" aria-live="polite">
+        <p id="dayText">Deine Überraschung wartet hier.</p>
+      </div>
+      <button class="back-button" id="backButton">Zurück zum Kalender</button>
+    </div>
+  </div>
+
+  <script src="script.js?v=20261116-suchbild-5"></script>
+</body>
+</html>
