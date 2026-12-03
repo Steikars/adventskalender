@@ -12,6 +12,7 @@ const calendarHint = document.getElementById("calendarHint");
 
 const OPENED_DOORS_KEY = "weihnachtskalenderOpenedDoors_v2";
 let openedDoors = new Set();
+let activeDoorBall = null;
 
 try {
   openedDoors = new Set(
@@ -22,48 +23,74 @@ try {
 }
 
 function saveOpenedDoors() {
-  localStorage.setItem(OPENED_DOORS_KEY, JSON.stringify([...openedDoors]));
+  try {
+    localStorage.setItem(OPENED_DOORS_KEY, JSON.stringify([...openedDoors]));
+  } catch (error) {
+    console.warn("Geöffnete Türchen konnten nicht gespeichert werden.", error);
+  }
 }
 
-function getRealAvailableDay() {
+function getLatestAvailableDay() {
   const now = new Date();
-  if (now.getMonth() !== 11) return 0; // Nur im Dezember
-  const day = now.getDate();
-  return day >= 1 && day <= 24 ? day : 0;
+  if (now.getMonth() === 11) return Math.min(now.getDate(), 24);
+  if (now.getMonth() === 10) return 0;
+  return 24;
 }
 
 function updateDoorStates() {
-  const today = getRealAvailableDay();
+  const latestAvailableDay = getLatestAvailableDay();
 
   balls.forEach((ball) => {
     const day = Number(ball.dataset.day);
     const opened = openedDoors.has(String(day));
-    // Jedes Türchen ist ausschließlich an seinem eigenen Dezembertag freigeschaltet.
-    const locked = day !== today && !opened;
+    const locked = day > latestAvailableDay;
 
     ball.classList.toggle("opened", opened);
     ball.classList.toggle("locked", locked);
-    ball.disabled = locked || opened;
+    ball.disabled = locked;
 
     if (opened) {
-      ball.setAttribute("aria-label", `Türchen ${day}, bereits geöffnet`);
-      ball.title = `Türchen ${day} wurde bereits geöffnet`;
+      ball.setAttribute("aria-label", `Türchen ${day} erneut öffnen`);
+      ball.title = `Türchen ${day} erneut öffnen`;
     } else if (locked) {
-      ball.setAttribute("aria-label", `Türchen ${day}, erst am ${day}. Dezember freigeschaltet`);
+      ball.setAttribute(
+        "aria-label",
+        `Türchen ${day}, erst am ${day}. Dezember freigeschaltet`,
+      );
       ball.title = `Türchen ${day} ist erst am ${day}. Dezember freigeschaltet`;
     } else {
       ball.setAttribute("aria-label", `Türchen ${day} öffnen`);
-      ball.title = `Türchen ${day} heute öffnen`;
+      ball.title = `Türchen ${day} öffnen`;
     }
   });
 
   if (calendarHint) {
-    calendarHint.textContent = today
-      ? `🎁 Heute ist der ${today}. Dezember – nur Türchen ${today} ist heute freigeschaltet.`
-      : "🎁 Jeden Tag im Dezember wird nur das passende Türchen freigeschaltet.";
+    if (latestAvailableDay === 0) {
+      calendarHint.textContent =
+        "🎁 Ab dem 1. Dezember wird täglich ein neues Türchen freigeschaltet.";
+    } else if (latestAvailableDay < 24) {
+      calendarHint.textContent = `🎁 Türchen 1 bis ${latestAvailableDay} sind freigeschaltet und können jederzeit erneut geöffnet werden.`;
+    } else {
+      calendarHint.textContent =
+        "🎁 Alle Türchen sind freigeschaltet und können jederzeit erneut geöffnet werden.";
+    }
   }
 }
 
+function scheduleDoorStateUpdate() {
+  const now = new Date();
+  const nextMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+  );
+  const delay = nextMidnight.getTime() - now.getTime() + 50;
+
+  window.setTimeout(() => {
+    updateDoorStates();
+    scheduleDoorStateUpdate();
+  }, delay);
+}
 
 // ==========================================
 // INHALTE DER TÜREN
@@ -552,7 +579,8 @@ und einen guten Jahreswechsel! 🎄✨`,
   22: {
     type: "hangman",
     title: "Galgenmännchen",
-    intro: "Errate das gesuchte Wort. Jeder falsche Buchstabe zeichnet das Galgenmännchen ein Stück weiter!",
+    intro:
+      "Errate das gesuchte Wort. Jeder falsche Buchstabe zeichnet das Galgenmännchen ein Stück weiter!",
     word: "GESCHENKPAPIER",
   },
 
@@ -793,7 +821,14 @@ function renderHangman(content) {
   slots.className = "hangman-word";
   contentArea.appendChild(slots);
   const guessed = new Set();
-  const wrongParts = ["head", "body", "left-arm", "right-arm", "left-leg", "right-leg"];
+  const wrongParts = [
+    "head",
+    "body",
+    "left-arm",
+    "right-arm",
+    "left-leg",
+    "right-leg",
+  ];
   const keyboard = document.createElement("div");
   keyboard.className = "hangman-keyboard";
   contentArea.appendChild(keyboard);
@@ -812,7 +847,9 @@ function renderHangman(content) {
       if (guessed.has(letter)) cell.classList.add("revealed");
       slots.appendChild(cell);
     });
-    const mistakes = [...guessed].filter((letter) => !word.includes(letter)).length;
+    const mistakes = [...guessed].filter(
+      (letter) => !word.includes(letter),
+    ).length;
     progress.textContent = `Fehler: ${mistakes} von ${wrongParts.length}`;
     wrongParts.slice(0, mistakes).forEach((part) => {
       const element = svg.querySelector(`[data-part="${part}"]`);
@@ -820,9 +857,12 @@ function renderHangman(content) {
     });
     const won = [...word].every((letter) => guessed.has(letter));
     if (won) {
-      feedback.textContent = "🎉 Geschafft! Das Lösungswort lautet GESCHENKPAPIER!";
+      feedback.textContent =
+        "🎉 Geschafft! Das Lösungswort lautet GESCHENKPAPIER!";
       feedback.className = "hangman-feedback success";
-      keyboard.querySelectorAll("button").forEach((button) => button.disabled = true);
+      keyboard
+        .querySelectorAll("button")
+        .forEach((button) => (button.disabled = true));
     } else if (mistakes >= wrongParts.length) {
       feedback.textContent = "Fast! Das Lösungswort war GESCHENKPAPIER.";
       feedback.className = "hangman-feedback error";
@@ -834,7 +874,9 @@ function renderHangman(content) {
         cell.textContent = letter;
         slots.appendChild(cell);
       });
-      keyboard.querySelectorAll("button").forEach((button) => button.disabled = true);
+      keyboard
+        .querySelectorAll("button")
+        .forEach((button) => (button.disabled = true));
     }
   }
   alphabet.split("").forEach((letter) => {
@@ -853,12 +895,12 @@ function renderHangman(content) {
   update();
 }
 
-
 function renderPuzzle(content) {
   contentArea.classList.add("puzzle-content");
   const intro = document.createElement("p");
   intro.className = "puzzle-instruction";
-  intro.textContent = "Klicke zwei Teile nacheinander an, um sie zu tauschen. Setze das Weihnachtsbild wieder zusammen!";
+  intro.textContent =
+    "Klicke zwei Teile nacheinander an, um sie zu tauschen. Setze das Weihnachtsbild wieder zusammen!";
   contentArea.appendChild(intro);
 
   const size = 3;
@@ -893,9 +935,13 @@ function renderPuzzle(content) {
         }
         draw();
         if (order.every((value, i) => value === i)) {
-          status.textContent = "🎉 Geschafft! Das Weihnachtsbild ist vollständig!";
+          status.textContent =
+            "🎉 Geschafft! Das Weihnachtsbild ist vollständig!";
         } else {
-          status.textContent = selected === null ? "Wähle ein Teil aus." : "Wähle das zweite Teil zum Tauschen.";
+          status.textContent =
+            selected === null
+              ? "Wähle ein Teil aus."
+              : "Wähle das zweite Teil zum Tauschen.";
         }
       });
       board.appendChild(tile);
@@ -2374,20 +2420,21 @@ function focusCrosswordInputByWord(inputsByWord, wordNumber, wordIndex) {
 
 function openDoor(day, ball) {
   const dayNumber = Number(day);
-  const today = getRealAvailableDay();
+  const latestAvailableDay = getLatestAvailableDay();
 
-  // Sicherheitsprüfung: Auch ein direkter Aufruf kann nur das heutige Türchen öffnen.
-  if (dayNumber !== today) {
+  // Auch ein direkter Aufruf darf kein Türchen aus der Zukunft öffnen.
+  if (dayNumber > latestAvailableDay || dayNumber < 1 || dayNumber > 24) {
     updateDoorStates();
     return;
   }
 
-  if (openedDoors.has(String(dayNumber))) {
-    return;
+  activeDoorBall = ball;
+
+  if (!openedDoors.has(String(dayNumber))) {
+    openedDoors.add(String(dayNumber));
+    saveOpenedDoors();
   }
 
-  openedDoors.add(String(dayNumber));
-  saveOpenedDoors();
   updateDoorStates();
 
   playChristmasSound();
@@ -2426,6 +2473,8 @@ function closeDoor() {
   );
   overlay.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
+  activeDoorBall?.focus();
+  activeDoorBall = null;
 }
 
 balls.forEach((ball) => {
@@ -2433,6 +2482,11 @@ balls.forEach((ball) => {
 });
 
 updateDoorStates();
+scheduleDoorStateUpdate();
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) updateDoorStates();
+});
 
 closeButton.addEventListener("click", closeDoor);
 backButton.addEventListener("click", closeDoor);
